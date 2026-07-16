@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!--Meta Data-->
+    <title>HALFWIT Studios Desktop Shell</title>
+    <link rel="stylesheet" href="style.css">
+    <meta name="description" content="A custom-built desktop shell for HALFWIT Studios—This personalized interface serves to launch essential apps, games, and tools while managing project notes and reminders. It also displays informative graphics and key data.">
+    <!--Favicon-->
+    <link rel="icon" type="image/png" href="../assets/images/FaviCon.png">
+    <!--Scripts-->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/suncalc/1.9.0/suncalc.min.js"></script>
+</head>
+<body>
+    <!--Stock Ticker-->
+    <header id="top-bar">
+        <div id="top-bar-branding">
+            <img 
+            src="../assets/images/HalfWit Studios Wordmark.webp" 
+            alt="HalfWit Studios Desktop Shell">
+        </div>
+        
+        <div id="top-bar-drag-region">
+            <div id="fade-right"></div>
+            <div id="text-crawl">
+                Loading System Data...
+            </div>
+            <div id="fade-left"></div>
+        </div>
+        
+        <div id="top-bar-controls">
+            <button id="min-btn" class="control-btn">—</button>
+            <button id="max-btn" class="control-btn">▢</button>
+            <button id="close-btn" class="control-btn">✕</button>
+        </div>
+    </header>
+    
+    <!--Launchers-->
+    <div id="launchers">
+        <button class="launcher" id="discord" onclick="launch('discord')">
+            <img src="../assets/images/Discord.webp" alt="DISCORD">
+        </button>
+        <button class="launcher" id="spotify" onclick="launch('spotify')">
+            <img src="../assets/images/Spotify.webp" alt="SPOTIFY">
+        </button>
+        <button class="launcher" id="chrome" onclick="launch('chrome')">
+            <img src="../assets/images/Chrome.webp" alt="CHROME">
+        </button>
+        <button class="launcher" id="figma" onclick="launch('figma')">
+            <img src="../assets/images/Figma.webp" alt="FIGMA">
+        </button>
+        <button class="launcher" id="krita" onclick="launch('krita')">
+            <img src="../assets/images/Krita.webp" alt="KRITA">
+        </button>
+        <button class="launcher" id="blender" onclick="launch('blender')">
+            <img src="../assets/images/Blender.webp" alt="BLENDER">
+        </button>
+        <button class="launcher" id="steam" onclick="launch('steam')">
+            <img src="../assets/images/Steam.webp" alt="STEAM">
+        </button>
+        <button class="launcher" id="riot-games" onclick="launch('riot-games')">
+            <img src="../assets/images/Riot.webp" alt="RIOT GAMES">
+        </button>
+        <button class="launcher" id="epic-games" onclick="launch('epic-games')">
+            <img src="../assets/images/Epic.webp" alt="EPIC GAMES">
+        </button>
+    </div>
+
+    <!--RNG Module-->
+    <div id="rng-module">
+        <div id="rng-tabs">
+            <button class="rng-tab-btn active" data-page="coinflip">COIN</button>
+            <button class="rng-tab-btn" data-page="diceroll">DICE</button>
+            <button class="rng-tab-btn" data-page="numgen">NUM</button>
+        </div>
+        <!--Coin Flip-->
+        <div id="rng-page-coinflip" class="rng-page">
+            <div class="coin-stage">
+                <div class="coin" id="coin">
+                    <img class="coin-face coin-heads" src="../assets/images/Heads.webp" alt="Heads">
+                    <img class="coin-face coin-tails" src="../assets/images/Tails.webp" alt="Tails">
+                </div>
+            </div>
+            <div id="coin-result">HEADS</div>
+            <button id="coin-flip-btn" class="rng-action-btn">FLIP</button>
+        </div>
+        <!--Dice Roll-->
+        <div id="rng-page-diceroll" class="rng-page" style="display:none;">
+            <div id="dice-result">--</div>
+            <div id="dice-grid"></div>
+            <div id="dice-stepper">
+                <button class="stepper-btn" id="dice-count-minus">−</button>
+                <span id="dice-count-display">1</span>
+                <button class="stepper-btn" id="dice-count-plus">+</button>
+            </div>
+            <button id="dice-roll-btn" class="rng-action-btn dice-roll-wide">ROLL</button>
+        </div>
+        <!--Number Generator-->
+        <div id="rng-page-numgen" class="rng-page" style="display:none;">
+            <div id="numgen-display">0</div>
+            <div id="numgen-range">
+                <div class="numgen-row">
+                    <span class="numgen-label">MIN</span>
+                    <input type="text" id="numgen-min" class="numgen-input" value="1" inputmode="numeric">
+                </div>
+                <div class="numgen-row">
+                    <span class="numgen-label">MAX</span>
+                    <input type="text" id="numgen-max" class="numgen-input" value="100" inputmode="numeric">
+                </div>
+            </div>
+            <button id="numgen-btn" class="rng-action-btn">GENERATE</button>
+        </div>
+    </div>
+
+    <!--Banners-->
+    <div id="banners">
+        <img src="../assets/images/Event Banners 1.webp" class="banner-slide active" alt="Events Banners 1">
+        <img src="../assets/images/Event Banners 2.webp" class="banner-slide" alt="Events Banners 2">
+        <img src="../assets/images/Event Banners 3.webp" class="banner-slide" alt="Events Banners 3">
+        <img src="../assets/images/Event Banners 4.webp" class="banner-slide" alt="Events Banners 4">
+    </div>
+
+    <!--Moon Phase-->
+    <div id="moon-phase">
+        <canvas id="moon-canvas" width="200" height="200"></canvas>
+        <div id="moon-percent">100%</div>
+        <div id="moon-phase-name">FULL MOON</div>
+    </div>
+
+    <!--Weather-->
+    <div id="weather">
+        <button class="mode-btn" id="weather-toggle-btn">5DAY</button>
+
+        <div id="weather-current-view">
+            <div id="weather-telemetry">
+                <div class="weather-row large-weather-row">
+                    <span class="label">LOC:</span>
+                    <span id="city-name" class="value">SEARCHING...</span>
+                </div>
+                
+                <div class="weather-row small-weather-row">
+                    <span class="label">COOR:</span>
+                    <span class="value"><span id="lat-val">00.000</span> / <span id="long-val">00.000</span></span>
+                </div>
+
+                <br>
+
+                <div class="weather-row large-weather-row">
+                    <span class="label">TEMP:</span>
+                    <span id="current-temp" class="value">00°F</span>
+                </div>
+                <div class="weather-row small-weather-row">
+                    <span class="label">RF:</span>
+                    <span id="feels-like" class="value">00°F</span>
+                </div>
+
+                <br>
+
+                <div class="weather-row large-weather-row">
+                    <span class="label">COND:</span>
+                    <span id="condition-text" class="value">SEARCHING...</span>
+                </div>
+                
+                <div class="weather-row small-weather-row">
+                    <span class="label">HUMID:</span>
+                    <span id="humidity" class="value">00%</span>
+                </div>
+
+                <br>
+
+                <div class="weather-row large-weather-row">
+                    <span class="label">W DI:</span>
+                    <span id="wind-dir" class="value">SEARCHING...</span>
+                </div>
+                <div class="weather-row small-weather-row">
+                    <span class="label">W SP:</span>
+                    <span id="wind-speed" class="value">00MPH</span>
+                </div>
+            </div>
+
+            <div id="weather-visual-frame">
+                <img id="weather-icon" src="../assets/images/Clear.webp" alt="Weather Condition">
+            </div>
+        </div>
+
+        <div id="forecast-view">
+            <div id="forecast-title">FORECAST</div>
+            <div id="forecast-days"></div>
+        </div>
+    </div>
+
+    <!--Clock-->
+    <div id="clock">
+        <div id="clock-view">
+            <h5 id="time-display">00:00:00</h5>
+
+            <div class="clock-sub-row">
+                <h4 id="date-display">DAY, MONTH 00, YEAR</h4>
+                <button class="mode-btn" id="to-timer-btn">TMR</button>
+            </div>
+
+            <div class="clock-stat-row"><span id="day-label">DAY</span><div class="bar-bg"><div id="day-bar" class="bar-fill"></div></div></div>
+            <div class="clock-stat-row"><span id="week-label">WEEK</span><div class="bar-bg"><div id="week-bar" class="bar-fill"></div></div></div>
+            <div class="clock-stat-row"><span id="month-label">MONTH</span><div class="bar-bg"><div id="month-bar" class="bar-fill"></div></div></div>
+            <div class="clock-stat-row"><span id="year-label">YEAR</span><div class="bar-bg"><div id="year-bar" class="bar-fill"></div></div></div>
+        </div>
+
+        <div id="timer-view">
+            <h5 id="timer-display">00:00:00</h5>
+
+            <div class="clock-sub-row">
+                <h4 id="timer-name-line"><span class="static-label">TIMER NAME: </span><span id="timer-name" contenteditable="true" spellcheck="false">TIMER</span></h4>
+                <button class="mode-btn" id="to-clock-btn">CLK</button>
+            </div>
+
+            <div id="timer-bottom">
+                <div class="clock-stat-row"><span id="timer-label">TIMER</span><div class="bar-bg"><div id="timer-bar" class="bar-fill"></div></div></div>
+
+                <div id="timer-adjust">
+                    <button class="timer-add-btn" data-add="3600">+1H</button>
+                    <button class="timer-add-btn" data-add="1800">+30M</button>
+                    <button class="timer-add-btn" data-add="300">+5M</button>
+                    <button class="timer-add-btn" data-add="60">+1M</button>
+                    <button class="timer-add-btn" data-add="30">+30S</button>
+                </div>
+
+                <div id="timer-controls">
+                    <button id="timer-start-btn">START</button>
+                    <button id="timer-reset-btn">RESET</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!--Session Timer-->
+    <div id="session-timer">
+        <div class="session-row">
+            <span class="label-text">SESSION TIMER:</span>
+            <span id="session-time">00:00:00</span>
+        </div>
+        <div class="session-row">
+            <span class="label-text">SHELL RESOLUTION:</span>
+            <span id="session-res">0x0</span>
+        </div>
+    </div>
+
+    <!--Calculator-->
+    <div id="calculator">
+        <div id="calc-display">0</div>
+        <div id="calc-grid">
+            <button class="calc-btn calc-fn calc-clear-wide" data-action="clear">CLEAR</button>
+            <button class="calc-btn calc-fn" data-action="backspace">⌫</button>
+            <button class="calc-btn calc-op" data-op="/">÷</button>
+
+            <button class="calc-btn" data-num="7">7</button>
+            <button class="calc-btn" data-num="8">8</button>
+            <button class="calc-btn" data-num="9">9</button>
+            <button class="calc-btn calc-op" data-op="*">×</button>
+
+            <button class="calc-btn" data-num="4">4</button>
+            <button class="calc-btn" data-num="5">5</button>
+            <button class="calc-btn" data-num="6">6</button>
+            <button class="calc-btn calc-op" data-op="-">−</button>
+
+            <button class="calc-btn" data-num="1">1</button>
+            <button class="calc-btn" data-num="2">2</button>
+            <button class="calc-btn" data-num="3">3</button>
+            <button class="calc-btn calc-op" data-op="+">+</button>
+
+            <button class="calc-btn calc-zero" data-num="0">0</button>
+            <button class="calc-btn" data-action="decimal">.</button>
+            <button class="calc-btn calc-equals" data-action="equals">=</button>
+        </div>
+    </div>
+
+    <!--Left Speaker-->
+    <div id="left-speaker">
+        <div id="left-speaker-top-bar">
+            <div id="left-speaker-values">
+                <div class="label">TYPE: INPUT</div>
+                <div class="label">DEV: <span id="in-device-name">MICROPHONE</span></div>
+                <div class="stat">VOL: <span id="in-db">∞ DB</span></div>
+                <div class="stat">FREQ: <span id="in-hz">0 HZ</span></div>
+            </div>
+            <canvas id="in-visualizer"></canvas>
+        </div>
+        <div id="left-square-visualizer">
+            <canvas id="in-square-visualizer"></canvas>
+        </div>
+    </div>
+
+    <!--Media Player-->
+    <div id="media-player">
+        <div id="halfwit-display-container">
+            <video id="gameplay-bg" src="../assets/video/HalfWit Desktop Shell_Media Player.mp4" autoplay loop muted playsinline></video>
+        </div>
+        <div id="logo-overlay">
+            <img 
+            src="../assets/images/HalfWit Studios Wordmark MP.webp" 
+            alt="HalfWit Studios Wordmark">
+        </div>
+    </div>
+
+    <!--Right Speaker-->
+    <div id="right-speaker">
+        <div id="right-speaker-top-bar">
+            <div id="right-speaker-values">
+                <div class="label">TYPE: OUTPUT</div>
+                <div class="label">DEV: <span id="out-device-name">SPEAKERS</span></div>
+                <div class="stat">VOL: <span id="out-db">∞ DB</span></div>
+                <div class="stat">FREQ: <span id="out-hz">0 HZ</span></div>
+            </div>
+            <canvas id="out-visualizer"></canvas>
+        </div>
+        <div id="right-square-visualizer">
+            <canvas id="out-square-visualizer"></canvas>
+        </div>
+    </div>
+
+    <!--Notes-->
+    <div id="notes">
+        <div class="input-group">
+            <input type="text" id="notes-input" placeholder="ADD ITEM...">
+            <button id="add-btn">+</button>
+        </div>
+        <ul id="notes-list"></ul>
+    </div>
+
+    <!--Palette-->
+    <div id="palette">
+        <div class="label-text">THEME:</div>
+        <div class="theme-buttons">
+            <button class="t-btn halfwit-orange" onclick="updateTheme('default')" style="background: linear-gradient(135deg, #000000 50%, #ef3e23 50%);"></button>
+            <button class="t-btn white-out" onclick="updateTheme('white-out')" style="background: linear-gradient(135deg, #000000 50%, #ffffff 50%);"></button>
+            <button class="t-btn blood-red" onclick="updateTheme('blood-red')" style="background: linear-gradient(135deg, #000000 50%, #eb0038 50%);"></button>
+            <button class="t-btn tactical-green" onclick="updateTheme('tactical-green')" style="background: linear-gradient(135deg, #000000 50%, #89e900 50%);"></button>
+            <button class="t-btn electric-blue" onclick="updateTheme('electric-blue')" style="background: linear-gradient(135deg, #000000 50%, #00c0fe 50%);"></button>
+            <button class="t-btn military-yellow" onclick="updateTheme('military-yellow')" style="background: linear-gradient(135deg, #000000 50%, #feef4c 50%);"></button>
+        </div>
+    </div>
+
+    <!--Unit Converter-->
+    <div id="unit-converter">
+        <div id="uc-tabs">
+            <button class="uc-tab-btn" data-cat="distance">DIST</button>
+            <button class="uc-tab-btn" data-cat="weight">WT</button>
+            <button class="uc-tab-btn" data-cat="volume">VOL</button>
+            <button class="uc-tab-btn" data-cat="speed">SPD</button>
+            <button class="uc-tab-btn" data-cat="cooking">COOK</button>
+            <button class="uc-tab-btn" data-cat="temperature">TEMP</button>
+            <button class="uc-tab-btn" data-cat="time">TIME</button>
+            <button class="uc-tab-btn" data-cat="currency">CUR</button>
+        </div>
+
+        <h4 id="uc-title">Distance</h4>
+
+        <div id="uc-rows"></div>
+    </div>
+
+    <!--Plant Sim-->
+    <div id="plant-sim">
+        <div class="plant-header">
+            <div class="plant-header">
+                <span class="static-label">NAME: </span>
+                <span id="plant-name" contenteditable="true" spellcheck="false">PLANT</span>
+            </div>
+        </div>
+
+        <div class="health-meta">
+            <span id="health-label">LUSH</span>
+            <span id="health-percent">100%</span>
+        </div>
+
+        <div class="health-container">
+            <div id="health-bar"></div>
+        </div>
+
+        <div class="plant-display">
+            <img id="plant-image" src="../assets/images/Plant_Lush.webp">
+            <div id="rain-overlay"></div>
+        </div>
+
+        <button id="water-btn">WATER</button>
+    </div>
+
+    <!--Diagnostic Deck-->
+    <div id="diagnostics-deck">
+        <div class="deck-module" id="deck-module-thermal">
+            <div class="module-header">
+                <span class="module-title">THERMAL / COOLING</span>
+            </div>
+            <div class="module-content edit">
+                <div class="stat-row"><span>FAN SPEED</span><span id="fan-speed-val">-- RPM</span></div>
+                <div class="stat-row"><span>GPU TEMP</span><span id="gpu-temp-val">--°C</span></div>
+                <div class="stat-row"><span>CPU TEMP</span><span id="cpu-temp-val">--°C</span></div>
+            </div>
+            <div class="fan-stack">
+                <canvas id="fan-canvas-top" width="120" height="120"></canvas>
+                <canvas id="fan-canvas-bottom" width="120" height="120"></canvas>
+            </div>
+        </div>
+
+        <div class="deck-module" id="deck-module-processing">
+            <div class="module-header">
+                <span class="module-title">PROCESSING TELEMETRY</span>
+            </div>
+            <div class="module-content edit">
+                <div class="stat-row"><span>GPU LOAD</span><span id="gpu-load-pct">--%</span></div>
+                <div class="stat-row"><span>CPU LOAD</span><span id="cpu-load-pct">--%</span></div>
+                <div class="stat-row"><span>RAM LOAD</span><span id="ram-load-pct">--%</span></div>
+            </div>
+            <div class="telemetry-graph-container">
+                <div class="graph-unit" style="margin-bottom: 15px;">
+                    <svg width="140" height="45" viewBox="0 0 120 40" preserveAspectRatio="none">
+                        <line x1="15" y1="5" x2="15" y2="35" stroke="#ef3e23" stroke-width="1" opacity="0.6" />
+                        <line x1="15" y1="35" x2="115" y2="35" stroke="#ef3e23" stroke-width="1" opacity="0.6" />
+                        
+                        <text x="0" y="10" fill="#ef3e23" font-size="7" font-family="monospace">100</text>
+                        <text x="5" y="35" fill="#ef3e23" font-size="7" font-family="monospace">0</text>
+                        
+                        <polyline id="gpu-graph-line" fill="none" stroke="#ef3e23" stroke-width="1.5" />
+                    </svg>
+                </div>
+
+                <div class="graph-unit" style="margin-bottom: 15px;">
+                    <svg width="140" height="45" viewBox="0 0 120 40" preserveAspectRatio="none">
+                        <line x1="15" y1="5" x2="15" y2="35" stroke="#ef3e23" stroke-width="1" opacity="0.6" />
+                        <line x1="15" y1="35" x2="115" y2="35" stroke="#ef3e23" stroke-width="1" opacity="0.6" />
+                        <text x="0" y="10" fill="#ef3e23" font-size="7" font-family="monospace">100</text>
+                        <text x="5" y="35" fill="#ef3e23" font-size="7" font-family="monospace">0</text>
+                        <polyline id="cpu-graph-line" fill="none" stroke="#ef3e23" stroke-width="1.5" />
+                    </svg>
+                </div>
+
+                <div class="graph-unit">
+                    <svg width="140" height="45" viewBox="0 0 120 40" preserveAspectRatio="none">
+                        <line x1="15" y1="5" x2="15" y2="35" stroke="#ef3e23" stroke-width="1" opacity="0.6" />
+                        <line x1="15" y1="35" x2="115" y2="35" stroke="#ef3e23" stroke-width="1" opacity="0.6" />
+                        <text x="0" y="10" fill="#ef3e23" font-size="7" font-family="monospace">100</text>
+                        <text x="5" y="35" fill="#ef3e23" font-size="7" font-family="monospace">0</text>
+                        <polyline id="ram-graph-line" fill="none" stroke="#ef3e23" stroke-width="1.5" />
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <div class="deck-module" id="deck-module-communications">
+            <div class="module-header">
+                <span class="module-title">COMMUNICATIONS</span>
+            </div>
+            <div class="module-content edit">
+                <div class="stat-row"><span>DL SPEED</span><span id="dl-speed">396.95 Mbps</span></div>
+                <div class="stat-row"><span>UP SPEED</span><span id="up-speed">152.55 Mbps</span></div>
+                <div class="stat-row"><span>PING</span><span id="ping-val">57 MS</span></div>
+            </div>
+            
+            <div class="telemetry-graph-container">
+                <div class="graph-unit" style="margin-bottom: 15px;">
+                    <svg width="140" height="45" viewBox="0 0 120 40" preserveAspectRatio="none">
+                        <line x1="15" y1="5" x2="15" y2="35" stroke="#ef3e23" stroke-width="1" opacity="0.6" />
+                        <line x1="15" y1="35" x2="115" y2="35" stroke="#ef3e23" stroke-width="1" opacity="0.6" />
+                        <text x="0" y="10" fill="#ef3e23" font-size="7" font-family="monospace">500</text>
+                        <text x="5" y="35" fill="#ef3e23" font-size="7" font-family="monospace">0</text>
+                        <polyline id="dl-graph-line" fill="none" stroke="#ef3e23" stroke-width="1.5" />
+                    </svg>
+                </div>
+
+                <div class="graph-unit" style="margin-bottom: 15px;">
+                    <svg width="140" height="45" viewBox="0 0 120 40" preserveAspectRatio="none">
+                        <line x1="15" y1="5" x2="15" y2="35" stroke="#ef3e23" stroke-width="1" opacity="0.6" />
+                        <line x1="15" y1="35" x2="115" y2="35" stroke="#ef3e23" stroke-width="1" opacity="0.6" />
+                        <text x="0" y="10" fill="#ef3e23" font-size="7" font-family="monospace">200</text>
+                        <text x="5" y="35" fill="#ef3e23" font-size="7" font-family="monospace">0</text>
+                        <polyline id="up-graph-line" fill="none" stroke="#ef3e23" stroke-width="1.5" />
+                    </svg>
+                </div>
+
+                <div class="graph-unit">
+                    <svg width="140" height="45" viewBox="0 0 120 40" preserveAspectRatio="none">
+                        <line x1="15" y1="5" x2="15" y2="35" stroke="#ef3e23" stroke-width="1" opacity="0.6" />
+                        <line x1="15" y1="35" x2="115" y2="35" stroke="#ef3e23" stroke-width="1" opacity="0.6" />
+                        <text x="0" y="10" fill="#ef3e23" font-size="7" font-family="monospace">100</text>
+                        <text x="5" y="35" fill="#ef3e23" font-size="7" font-family="monospace">0</text>
+                        <polyline id="ping-graph-line" fill="none" stroke="#ef3e23" stroke-width="1.5" />
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <div class="deck-module" id="deck-module-system">
+            <div class="module-header">
+                <span class="module-title">SYSTEM ENERGY</span>
+            </div>
+            <div class="module-content noedit">
+                <div class="stat-row"><span>BATT</span><span id="batt-pct">--%</span></div>
+                <div class="battery-visual-unit" style="margin-bottom: 10px; position: relative; width: 140px;">
+                    <div id="battery-frame" style="width: 130px; height: 18px; border: 2px solid #ef3e23; padding: 2px;">
+                        <div id="battery-level-bar" style="width: 0%; height: 100%; background-color: #ef3e23; background-image: linear-gradient(90deg, transparent 0%, transparent 75%, #000 75%, #000 100%); background-size: 10px 100%;"></div>
+                    </div>
+                </div>
+
+                <div class="stat-row"><span>DISK</span><span id="disk-usage-raw">1.07 / 1.86T</span></div>
+                <div class="disk-visual-unit" style="margin-bottom: 15px; width: 140px;">
+                    <div id="disk-frame" style="width: 130px; height: 18px; border: 2px solid #ef3e23; padding: 2px;">
+                        <div id="disk-level-bar" style="width: 0%; height: 100%; background-color: #ef3e23; background-image: linear-gradient(90deg, transparent 0%, transparent 75%, #000 75%, #000 100%); background-size: 10px 100%;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="deck-module" id="deck-module-peripherals">
+            <div class="module-header">
+                <span class="module-title">PERIPHERALS</span>
+            </div>
+            <div class="module-content noedit">
+                <div class="stat-row"><span>HEADSET</span><span id="headset-batt-val">100%</span></div>
+                <div class="battery-visual-unit" style="margin-bottom: 10px; position: relative; width: 140px;">
+                    <div class="battery-frame" style="width: 130px; height: 18px; border: 2px solid #ef3e23; padding: 2px;">
+                        <div id="headset-bar" style="width: 100%; height: 100%; background-color: #ef3e23; background-image: linear-gradient(90deg, transparent 0%, transparent 75%, #000 75%, #000 100%); background-size: 10px 100%;"></div>
+                    </div>
+                </div>
+
+                <div class="stat-row"><span>KEYBOARD</span><span id="kb-batt-val">100%</span></div>
+                <div class="battery-visual-unit" style="margin-bottom: 10px; position: relative; width: 140px;">
+                    <div class="battery-frame" style="width: 130px; height: 18px; border: 2px solid #ef3e23; padding: 2px;">
+                        <div id="kb-bar" style="width: 100%; height: 100%; background-color: #ef3e23; background-image: linear-gradient(90deg, transparent 0%, transparent 75%, #000 75%, #000 100%); background-size: 10px 100%;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!--Spotify Player-->
+    <div id="spotify-player">
+        <div id="album-art-context">
+            <div id="album-art-image"></div>
+            <div id="album-art-gradient"></div>
+        </div>
+
+        <div id="player-content">
+            <div id="track-info">
+                <h2 id="track-name">DISCONNECTED</h2>
+                <h3 id="artist-name">HALFWIT STUDIOS</h3>
+            </div>
+            
+            <div id="player-controls">
+                <button class="ctrl-btn" id="spotify-auth-btn">CONNECT</button>
+                <div id="playback-controls" style="display:none;">
+                    <button class="ctrl-btn" id="play-pause-btn">PLAY</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!--SVG-->
+    <svg style="display: none;">
+        <filter id="halfwit-orange-filter">
+            <feColorMatrix type="matrix" 
+            values="0.33 0.33 0.33 0 0
+                    0.08 0.08 0.08 0 0
+                    0.05 0.05 0.05 0 0
+                    0.00 0.00 0.00 1 0" />
+        </filter>
+        <filter id="white-out-filter">
+            <feColorMatrix type="matrix" 
+                values="0.00 0.90 0.00 0 0
+                        0.00 0.90 0.00 0 0
+                        0.00 0.90 0.00 0 0
+                        0.00 0.00 0.00 1 0" />
+        </filter>
+        <filter id="blood-red-filter">
+            <feColorMatrix type="matrix" 
+                values="0.19 0.66 0.06 0 0
+                        0.00 0.00 0.00 0 0
+                        0.05 0.16 0.02 0 0
+                        0.00 0.00 0.00 1 0" />
+        </filter>
+        <filter id="tactical-green-filter">
+            <feColorMatrix type="matrix" 
+                values="0.53 0.00 0.00 0 0
+                        0.91 0.00 0.00 0 0
+                        0.00 0.00 0.00 0 0
+                        0.00 0.00 0.00 1 0" />
+        </filter>
+        <filter id="electric-blue-filter">
+            <feColorMatrix type="matrix" 
+                values="0.00 0.00 0.00 0 0
+                        0.00 0.75 0.00 0 0
+                        0.00 1.00 0.00 0 0
+                        0.00 0.00 0.00 1 0" />
+        </filter>
+        <filter id="military-yellow-filter">
+            <feColorMatrix type="matrix" 
+                values="0.00 0.95 0.00 0 0
+                        0.00 0.85 0.00 0 0
+                        0.00 0.15 0.00 0 0
+                        0.00 0.00 0.00 1 0" />
+        </filter>
+    </svg>
+    
+    <!--npm run dist-->
+
+    <!--Java Scripts-->
+    <script src="renderer.js"></script>
+</body>
+</html>
