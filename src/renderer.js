@@ -920,50 +920,149 @@ initSpotify();
 
 // --- WEATHER TELEMETRY ---
 const weatherApiKey = '1eeea2d2d9f67f1688bbf5beab3047d3';
-const weatherCity = 'Camp Hill,US';
 
-async function fetchWeather() {
-    try {
-        const response = await fetch(`https://api.openweathermap.org/data/2.5/weather?q=${weatherCity}&appid=${weatherApiKey}&units=imperial`);
-        const data = await response.json();
-        
-        const cityEl = document.getElementById('city-name');
-        if (cityEl) cityEl.innerText = `${data.name.toUpperCase()}, ${data.sys.country}`;
-        if (document.getElementById('lat-val')) document.getElementById('lat-val').innerText = data.coord.lat.toFixed(3);
-        if (document.getElementById('long-val')) document.getElementById('long-val').innerText = data.coord.lon.toFixed(3);
-        if (document.getElementById('current-temp')) document.getElementById('current-temp').innerText = `${Math.round(data.main.temp)}°F`;
-        if (document.getElementById('feels-like')) document.getElementById('feels-like').innerText = `${Math.round(data.main.feels_like)}°F`;
-        if (document.getElementById('humidity')) document.getElementById('humidity').innerText = `${data.main.humidity}%`;
-        if (document.getElementById('pressure')) document.getElementById('pressure').innerText = `${data.main.pressure}HPA`;
-        if (document.getElementById('condition-text')) document.getElementById('condition-text').innerText = data.weather[0].description.toUpperCase();
-        
-        const iconCode = data.weather[0].icon;
-        const assetMap = {
-            '01d': 'Clear.webp', '01n': 'Clear_Night.webp', '02d': 'Clouds.webp', '02n': 'Clouds_Night.webp',
-            '03d': 'Clouds.webp', '03n': 'Clouds_Night.webp', '04d': 'Clouds.webp', '04n': 'Clouds_Night.webp',
-            '09d': 'Rain.webp', '09n': 'Rain_Night.webp', '10d': 'Rain.webp', '10n': 'Rain_Night.webp',
-            '11d': 'Storm.webp', '11n': 'Storm_Night.webp', '13d': 'Snow.webp', '13n': 'Snow_Night.webp',
-            '50d': 'Fog.webp', '50n': 'Fog_Night.webp'
-        };
-        const assetName = assetMap[iconCode] || "Clear.webp";
-        const iconEl = document.getElementById('weather-icon');
-        if (iconEl) iconEl.src = `../assets/images/${assetName}`;
-        if (document.getElementById('wind-speed')) document.getElementById('wind-speed').innerText = `${Math.round(data.wind.speed)}MPH`;
-        if (document.getElementById('wind-dir')) document.getElementById('wind-dir').innerText = getWindDirection(data.wind.deg);
-    } catch (error) {
-        console.error("WEATHER SYNC ERROR:", error);
-    }
+// Fallback coordinates (Camp Hill, US) used only if IP location lookup fails
+let weatherCoords = { lat: 40.240, lon: -76.920 };
+
+// Detect location from IP, then run all weather fetches
+async function initWeatherSystem() {
+    try {
+        const res = await fetch('https://ipapi.co/json/');
+        const geo = await res.json();
+        if (geo && geo.latitude && geo.longitude) {
+            weatherCoords.lat = geo.latitude;
+            weatherCoords.lon = geo.longitude;
+            console.log(`WEATHER LOCATION: ${geo.city}, ${geo.country_code} (${geo.latitude}, ${geo.longitude})`);
+        } else {
+            console.warn('WEATHER LOCATION: lookup returned no coords, using fallback');
+        }
+    } catch (err) {
+        console.warn('WEATHER LOCATION: IP lookup failed, using fallback coords', err);
+    }
+
+    fetchWeather();
+    fetchForecast();
+    fetchAirQuality();
+
+    const weatherSyncJitter = Math.floor(Math.random() * 120000);
+    setTimeout(() => {
+        setInterval(fetchWeather, 1200000);
+        setInterval(fetchForecast, 1200000);
+        setInterval(fetchAirQuality, 1200000);
+    }, weatherSyncJitter);
 }
 
-fetchWeather();
-const weatherSyncJitter = Math.floor(Math.random() * 120000); 
-setTimeout(() => {
-    setInterval(fetchWeather, 1200000);
-}, weatherSyncJitter);
+async function fetchWeather() {
+    try {
+        const response = await fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${weatherCoords.lat}&lon=${weatherCoords.lon}&appid=${weatherApiKey}&units=imperial`);
+        const data = await response.json();
+        
+        const cityEl = document.getElementById('city-name');
+        if (cityEl) cityEl.innerText = `${data.name.toUpperCase()}, ${data.sys.country}`;
+        if (document.getElementById('lat-val')) document.getElementById('lat-val').innerText = data.coord.lat.toFixed(3);
+        if (document.getElementById('long-val')) document.getElementById('long-val').innerText = data.coord.lon.toFixed(3);
+        if (document.getElementById('current-temp')) document.getElementById('current-temp').innerText = `${Math.round(data.main.temp)}°F`;
+        if (document.getElementById('feels-like')) document.getElementById('feels-like').innerText = `${Math.round(data.main.feels_like)}°F`;
+        if (document.getElementById('humidity')) document.getElementById('humidity').innerText = `${data.main.humidity}%`;
+        if (document.getElementById('pressure')) document.getElementById('pressure').innerText = `${data.main.pressure}HPA`;
+        if (document.getElementById('condition-text')) document.getElementById('condition-text').innerText = data.weather[0].description.toUpperCase();
+        
+        const iconCode = data.weather[0].icon;
+        const assetMap = {
+            '01d': 'Clear.webp', '01n': 'Clear_Night.webp', '02d': 'Clouds.webp', '02n': 'Clouds_Night.webp',
+            '03d': 'Clouds.webp', '03n': 'Clouds_Night.webp', '04d': 'Clouds.webp', '04n': 'Clouds_Night.webp',
+            '09d': 'Rain.webp', '09n': 'Rain_Night.webp', '10d': 'Rain.webp', '10n': 'Rain_Night.webp',
+            '11d': 'Storm.webp', '11n': 'Storm_Night.webp', '13d': 'Snow.webp', '13n': 'Snow_Night.webp',
+            '50d': 'Fog.webp', '50n': 'Fog_Night.webp'
+        };
+        const assetName = assetMap[iconCode] || "Clear.webp";
+        const iconEl = document.getElementById('weather-icon');
+        if (iconEl) iconEl.src = `../assets/images/${assetName}`;
+        if (document.getElementById('wind-speed')) document.getElementById('wind-speed').innerText = `${Math.round(data.wind.speed)}MPH`;
+        if (document.getElementById('wind-dir')) document.getElementById('wind-dir').innerText = getWindDirection(data.wind.deg);
+    } catch (error) {
+        console.error("WEATHER SYNC ERROR:", error);
+    }
+}
 
 function getWindDirection(deg) {
-    const directions = ['NORTH', 'NORTH EAST', 'EAST', 'SOUTH EAST', 'SOUTH', 'SOUTH WEST', 'WEST', 'NORTH WEST'];
-    return directions[Math.round(deg / 45) % 8];
+    const directions = ['NORTH', 'NORTH EAST', 'EAST', 'SOUTH EAST', 'SOUTH', 'SOUTH WEST', 'WEST', 'NORTH WEST'];
+    return directions[Math.round(deg / 45) % 8];
+}
+
+// --- AIR QUALITY (US EPA AQI, computed from pollutant concentrations) ---
+
+// EPA breakpoint tables: [concLow, concHigh, aqiLow, aqiHigh]
+const AQI_BREAKPOINTS = {
+    pm2_5: [
+        [0.0, 12.0, 0, 50], [12.1, 35.4, 51, 100], [35.5, 55.4, 101, 150],
+        [55.5, 150.4, 151, 200], [150.5, 250.4, 201, 300], [250.5, 500.4, 301, 500]
+    ],
+    pm10: [
+        [0, 54, 0, 50], [55, 154, 51, 100], [155, 254, 101, 150],
+        [255, 354, 151, 200], [355, 424, 201, 300], [425, 604, 301, 500]
+    ],
+    o3: [
+        [0, 108, 0, 50], [109, 140, 51, 100], [141, 170, 101, 150],
+        [171, 210, 151, 200], [211, 400, 201, 300], [401, 800, 301, 500]
+    ],
+    no2: [
+        [0, 100, 0, 50], [101, 188, 51, 100], [189, 677, 101, 150],
+        [678, 1220, 151, 200], [1221, 2349, 201, 300], [2350, 3853, 301, 500]
+    ],
+    so2: [
+        [0, 92, 0, 50], [93, 197, 51, 100], [198, 484, 101, 150],
+        [485, 797, 151, 200], [798, 1583, 201, 300], [1584, 2631, 301, 500]
+    ],
+    co: [
+        [0, 5038, 0, 50], [5039, 10764, 51, 100], [10765, 14197, 101, 150],
+        [14198, 17632, 151, 200], [17633, 34818, 201, 300], [34819, 57708, 301, 500]
+    ]
+};
+
+function pollutantToAqi(pollutant, concentration) {
+    const table = AQI_BREAKPOINTS[pollutant];
+    if (!table || concentration == null) return 0;
+    for (const [cLow, cHigh, aLow, aHigh] of table) {
+        if (concentration >= cLow && concentration <= cHigh) {
+            return Math.round(((aHigh - aLow) / (cHigh - cLow)) * (concentration - cLow) + aLow);
+        }
+    }
+    return concentration > table[table.length - 1][1] ? 500 : 0;
+}
+
+function aqiCategoryName(aqi) {
+    if (aqi <= 50) return 'GOOD';
+    if (aqi <= 100) return 'MODERATE';
+    if (aqi <= 150) return 'UNHEALTHY*';
+    if (aqi <= 200) return 'UNHEALTHY';
+    if (aqi <= 300) return 'VERY UNHEALTHY';
+    return 'HAZARDOUS';
+}
+
+async function fetchAirQuality() {
+    try {
+        const response = await fetch(`https://api.openweathermap.org/data/2.5/air_pollution?lat=${weatherCoords.lat}&lon=${weatherCoords.lon}&appid=${weatherApiKey}`);
+        const data = await response.json();
+
+        const c = data.list[0].components;
+
+        // Compute AQI per pollutant; the worst one defines the overall AQI (EPA method)
+        const aqiValues = [
+            pollutantToAqi('pm2_5', c.pm2_5),
+            pollutantToAqi('pm10', c.pm10),
+            pollutantToAqi('o3', c.o3),
+            pollutantToAqi('no2', c.no2),
+            pollutantToAqi('so2', c.so2),
+            pollutantToAqi('co', c.co)
+        ];
+        const overallAqi = Math.max(...aqiValues);
+
+        if (document.getElementById('aqi-text')) document.getElementById('aqi-text').innerText = aqiCategoryName(overallAqi);
+        if (document.getElementById('pm25-val')) document.getElementById('pm25-val').innerText = overallAqi;
+    } catch (error) {
+        console.error("AIR QUALITY SYNC ERROR:", error);
+    }
 }
 
 // --- 5-DAY FORECAST ---
@@ -977,7 +1076,7 @@ const weatherAssetMap = {
 
 async function fetchForecast() {
     try {
-        const response = await fetch(`https://api.openweathermap.org/data/2.5/forecast?q=${weatherCity}&appid=${weatherApiKey}&units=imperial`);
+        const response = await fetch(`https://api.openweathermap.org/data/2.5/forecast?lat=${weatherCoords.lat}&lon=${weatherCoords.lon}&appid=${weatherApiKey}&units=imperial`);
         const data = await response.json();
         renderForecast(data.list);
     } catch (error) {
@@ -1032,8 +1131,7 @@ function renderForecast(list) {
     });
 }
 
-fetchForecast();
-setInterval(fetchForecast, 1200000);
+initWeatherSystem();
 
 const weatherToggleBtn = document.getElementById('weather-toggle-btn');
 const weatherCurrentView = document.getElementById('weather-current-view');
@@ -2002,9 +2100,61 @@ function renderUcRows(catKey) {
             } else {
                 recalcLinear(catKey, e.target.dataset.unit, num);
             }
+
+            // Broadcast this edit to the other window
+            localStorage.setItem('uc_value_sync', JSON.stringify({
+                cat: catKey,
+                unit: e.target.dataset.unit,
+                value: num,
+                at: Date.now()
+            }));
         });
     });
 }
+
+function ucSetCategory(catKey, broadcast = true) {
+    ucCategory = catKey;
+    const titleEl = document.getElementById('uc-title');
+    if (titleEl) titleEl.innerText = UC_CATEGORIES[catKey].title;
+
+    renderUcRows(catKey);
+
+    document.querySelectorAll('.uc-tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.cat === catKey);
+    });
+
+    if (broadcast) localStorage.setItem('uc_category', catKey);
+}
+
+document.querySelectorAll('.uc-tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => ucSetCategory(btn.dataset.cat));
+});
+
+window.addEventListener('storage', (e) => {
+    if (e.key === 'uc_category') {
+        ucSetCategory(e.newValue, false);
+    }
+    if (e.key === 'uc_value_sync') {
+        const data = JSON.parse(e.newValue);
+
+        // If this window is on a different category, switch to match first
+        if (ucCategory !== data.cat) {
+            ucSetCategory(data.cat, false);
+        }
+
+        // Write the value into the matching input, then run the conversion
+        const sourceInput = document.querySelector(`.uc-input[data-unit="${data.unit}"][data-cat="${data.cat}"]`);
+        if (sourceInput && document.activeElement !== sourceInput) {
+            sourceInput.value = data.value;
+        }
+
+        if (UC_CATEGORIES[data.cat].special === 'temp') {
+            recalcTemperature(data.unit, data.value);
+        } else {
+            recalcLinear(data.cat, data.unit, data.value);
+        }
+    }
+});
 
 function ucSetCategory(catKey, broadcast = true) {
     ucCategory = catKey;

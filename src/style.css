@@ -711,7 +711,7 @@ h5, h6
 {
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
+    justify-content: flex-start;
     height: 100%;
     width: 60%;
 }
@@ -724,6 +724,11 @@ h5, h6
 {
     font-size: 1rem;
     color: var(--accent-one);
+    margin-top: 1.1rem;
+}
+.large-weather-row:first-child
+{
+    margin-top: 0;
 }
 .small-weather-row span
 {
