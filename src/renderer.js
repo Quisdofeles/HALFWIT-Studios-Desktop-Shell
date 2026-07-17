@@ -425,105 +425,351 @@ if (notesInput) notesInput.addEventListener('keypress', (e) => { if (e.key === '
 // Initial render
 renderTasks();
 
-// --- AUDIO MONITORS
-async function initAudio() {
-    try {
-        const micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        setupMonitor(micStream, 'in-visualizer', 'in-square-visualizer', 'in-db', 'in-hz');
 
-        const sysStream = await navigator.mediaDevices.getDisplayMedia({ 
-            audio: { 
-                channelCount: 1, 
-                echoCancellation: false,
-                autoGainControl: false,
-                noiseSuppression: false
-            }, 
-            video: true 
-        });
-        sysStream.getVideoTracks()[0].stop(); 
-        setupMonitor(sysStream, 'out-visualizer', 'out-square-visualizer', 'out-db', 'out-hz');
-    } catch (e) { console.error("Audio failed:", e); }
+// --- AUDIO MONITORS ---
+// ALT 1 — RINGS (unchanged, plain 2D canvas)
+function drawClassicPulse(sCtx, sCanvas, dpr, dataArray, rms) {
+    const centerX = sCanvas.width / 2;
+    const centerY = sCanvas.height / 2;
+    const bassPulse = (dataArray[0] / 255) * (54 * dpr);
+    const avgPulse = (rms / 255) * (36 * dpr);
+    const outerRadius = (64 * dpr) + bassPulse;
+
+    sCtx.beginPath();
+    sCtx.arc(centerX, centerY, outerRadius, 0, Math.PI * 2);
+    sCtx.lineWidth = 2.5 * dpr;
+    sCtx.strokeStyle = theme.accentOne;
+    sCtx.shadowBlur = 15 * dpr;
+    sCtx.shadowColor = theme.accentOne;
+    sCtx.stroke();
+    sCtx.globalAlpha = 0.02; sCtx.fillStyle = theme.accentOne; sCtx.fill();
+
+    const innerRadius = (32 * dpr) + avgPulse;
+    sCtx.beginPath();
+    sCtx.arc(centerX, centerY, innerRadius, 0, Math.PI * 2);
+    sCtx.lineWidth = 1 * dpr;
+    sCtx.shadowBlur = 8 * dpr;
+    sCtx.globalAlpha = 1; sCtx.stroke();
+    sCtx.globalAlpha = 0.05; sCtx.fill();
+    sCtx.globalAlpha = 1; sCtx.shadowBlur = 0;
+}
+
+// ALT 3 — RADIAL BARS
+function drawRadialBars(sCtx, sCanvas, dpr, dataArray) {
+    const centerX = sCanvas.width / 2;
+    const centerY = sCanvas.height / 2;
+    const barCount = 64;
+    const innerRadius = 54 * dpr;
+    const maxBarLength = 32 * dpr;
+    const minBarLength = 2 * dpr;
+
+    sCtx.strokeStyle = theme.accentOne;
+    sCtx.lineWidth = 2 * dpr;
+    sCtx.shadowBlur = 20 * dpr;
+    sCtx.shadowColor = theme.accentOne;
+
+    for (let i = 0; i < barCount; i++) {
+        const angle = (i / barCount) * Math.PI * 2 - Math.PI / 2;
+        const bin = Math.floor((i / barCount) * (dataArray.length * 0.5));
+        const level = dataArray[bin] / 148;
+        const barLength = Math.max(minBarLength, level * maxBarLength);
+
+        const x1 = centerX + Math.cos(angle) * innerRadius;
+        const y1 = centerY + Math.sin(angle) * innerRadius;
+        const x2 = centerX + Math.cos(angle) * (innerRadius + barLength);
+        const y2 = centerY + Math.sin(angle) * (innerRadius + barLength);
+
+        sCtx.beginPath();
+        sCtx.moveTo(x1, y1);
+        sCtx.lineTo(x2, y2);
+        sCtx.stroke();
+    }
+    sCtx.shadowBlur = 0;
+}
+
+// --- THREE.JS: MESH DISTORT (Alt 2) + DOT SPHERE (Alt 4) ---
+const THREE = require('three');
+THREE.ColorManagement.enabled = false; // prevents hex colors from shifting hue
+
+const meshVertexShader = `
+    uniform float uAudio[64];
+    out float vDist;
+    out float vViewZ;
+
+    void main() {
+        int bin = int(mod(float(gl_VertexID), 64.0));
+        float level = uAudio[bin];
+
+        vec3 pos = position;
+        pos *= 1.0 + level * 0.5;
+
+        vDist = length(pos) / length(position);
+
+        vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+        vViewZ = mvPosition.z;
+        gl_Position = projectionMatrix * mvPosition;
+    }
+`;
+
+const meshFragmentShader = `
+    uniform vec3 uColor;
+    in float vDist;
+    in float vViewZ;
+    out vec4 fragColor;
+
+    void main() {
+        float edgeGlow = smoothstep(0.9, 1.15, vDist);
+        float baseAlpha = mix(0.25, 0.9, edgeGlow);
+        float depthFade = smoothstep(-4.6, -2.4, vViewZ);
+        fragColor = vec4(uColor, baseAlpha * depthFade);
+    }
+`;
+
+const dotsVertexShader = `
+    uniform float uAudio[64];
+
+    void main() {
+        int bin = int(mod(float(gl_VertexID), 64.0));
+        float level = uAudio[bin];
+
+        vec3 pos = position;
+        pos *= 1.0 + level * 0.4;
+
+        vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+        gl_PointSize = 0.02 * (300.0 / -mvPosition.z);
+        gl_Position = projectionMatrix * mvPosition;
+    }
+`;
+
+const dotsFragmentShader = `
+    uniform vec3 uColor;
+    out vec4 fragColor;
+
+    void main() {
+        fragColor = vec4(uColor, 1.0);
+    }
+`;
+
+function createParticleSphere(canvasId) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return null;
+
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+    renderer.setPixelRatio(window.devicePixelRatio || 1);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+    camera.position.z = 3.2;
+
+    const uniforms = {
+        uAudio: { value: new Array(64).fill(0) },
+        uColor: { value: new THREE.Color(0xffffff) },
+        uColorTwo: { value: new THREE.Color(0xffffff) }
+    };
+
+    // --- MESH LINES (Alt 2 — wireframe distort) ---
+    const meshGeometry = new THREE.IcosahedronGeometry(1, 6);
+    const nonIndexed = meshGeometry.index ? meshGeometry.toNonIndexed() : meshGeometry;
+    const triPositions = nonIndexed.attributes.position;
+    const linePositionsArray = [];
+    const edgeIndices = [];
+    for (let i = 0; i < triPositions.count; i += 3) {
+        const ai = linePositionsArray.length / 3;
+        for (let v = 0; v < 3; v++) {
+            linePositionsArray.push(
+                triPositions.getX(i + v),
+                triPositions.getY(i + v),
+                triPositions.getZ(i + v)
+            );
+        }
+        const a = ai, b = ai + 1, c = ai + 2;
+        edgeIndices.push(a, b, b, c, c, a);
+    }
+    const lineGeo = new THREE.BufferGeometry();
+    lineGeo.setAttribute('position', new THREE.Float32BufferAttribute(linePositionsArray, 3));
+    lineGeo.setIndex(edgeIndices);
+    const meshMaterial = new THREE.ShaderMaterial({
+        vertexShader: meshVertexShader,
+        fragmentShader: meshFragmentShader,
+        uniforms,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        glslVersion: THREE.GLSL3
+    });
+    const meshLines = new THREE.LineSegments(lineGeo, meshMaterial);
+    meshLines.scale.set(0.75, 0.75, 0.75);
+    scene.add(meshLines);
+
+    // --- DOT SPHERE (Alt 4 — one set of dots, single flat theme color) ---
+    const dotsGeometry = new THREE.IcosahedronGeometry(1, 10);
+    const dotsGeo = new THREE.BufferGeometry();
+    dotsGeo.setAttribute('position', dotsGeometry.attributes.position);
+    const dotsMaterial = new THREE.ShaderMaterial({
+        vertexShader: dotsVertexShader,
+        fragmentShader: dotsFragmentShader,
+        uniforms,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.NormalBlending,
+        glslVersion: THREE.GLSL3
+    });
+    const dots = new THREE.Points(dotsGeo, dotsMaterial);
+    dots.scale.set(0.75, 0.75, 0.75);
+    scene.add(dots);
+
+    return { renderer, scene, camera, meshLines, dots, uniforms, canvas };
+}
+
+function resizeThreeCanvas(instance) {
+    if (!instance) return;
+    const { canvas, renderer, camera } = instance;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (canvas.width !== w || canvas.height !== h) {
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+    }
+}
+
+function updateThreeAudio(instance, dataArray, mode) {
+    if (!instance) return;
+    const bins = instance.uniforms.uAudio.value;
+    for (let i = 0; i < 64; i++) {
+        const srcIdx = Math.floor((i / 64) * dataArray.length * 0.7);
+        bins[i] = dataArray[srcIdx] / 255;
+    }
+    instance.uniforms.uColor.value.set(theme.accentOne);
+
+    instance.meshLines.visible = (mode === 'mesh');
+    instance.dots.visible = (mode === 'dots');
+
+    instance.meshLines.rotation.y += 0.004;
+    instance.dots.rotation.y += 0.004;
+
+    resizeThreeCanvas(instance);
+    instance.renderer.render(instance.scene, instance.camera);
+}
+
+const leftThree = createParticleSphere('in-three-canvas');
+const rightThree = createParticleSphere('out-three-canvas');
+
+// --- VISUALIZER STYLE TOGGLE (SYNCED ACROSS ALL WINDOWS) ---
+let vizStyle = localStorage.getItem('viz_style') || 'classic';
+
+function applyVizStyle(style, broadcast = true) {
+    vizStyle = style;
+    document.querySelectorAll('.viz-style-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.style === style);
+    });
+    if (broadcast) localStorage.setItem('viz_style', style);
+}
+
+document.querySelectorAll('.viz-style-btn').forEach(btn => {
+    btn.addEventListener('click', () => applyVizStyle(btn.dataset.style));
+});
+
+applyVizStyle(vizStyle, false);
+
+window.addEventListener('storage', (e) => {
+    if (e.key === 'viz_style') applyVizStyle(e.newValue, false);
+});
+
+// --- AUDIO INIT ---
+async function initAudio() {
+    try {
+        const micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        setupMonitor(micStream, 'in-visualizer', 'in-square-visualizer', 'in-db', 'in-hz');
+
+        const sysStream = await navigator.mediaDevices.getDisplayMedia({ 
+            audio: { 
+                channelCount: 1, 
+                echoCancellation: false,
+                autoGainControl: false,
+                noiseSuppression: false
+            }, 
+            video: true 
+        });
+        sysStream.getVideoTracks()[0].stop(); 
+        setupMonitor(sysStream, 'out-visualizer', 'out-square-visualizer', 'out-db', 'out-hz');
+    } catch (e) { console.error("Audio failed:", e); }
 }
 
 function setupMonitor(stream, canvasId, squareCanvasId, dbId, hzId) {
-    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const analyser = audioCtx.createAnalyser();
-    const source = audioCtx.createMediaStreamSource(stream);
-    analyser.fftSize = 512;
-    analyser.smoothingTimeConstant = 0.82;
-    source.connect(analyser);
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const analyser = audioCtx.createAnalyser();
+    const source = audioCtx.createMediaStreamSource(stream);
+    analyser.fftSize = 512;
+    analyser.smoothingTimeConstant = 0.82;
+    source.connect(analyser);
 
-    const dataArray = new Uint8Array(analyser.frequencyBinCount);
-    const canvas = document.getElementById(canvasId);
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    const sCanvas = document.getElementById(squareCanvasId);
-    const sCtx = sCanvas ? sCanvas.getContext('2d') : null;
-    const dbEl = document.getElementById(dbId);
-    const hzEl = document.getElementById(hzId);
+    const dataArray = new Uint8Array(analyser.frequencyBinCount);
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const sCanvas = document.getElementById(squareCanvasId);
+    const sCtx = sCanvas ? sCanvas.getContext('2d') : null;
+    const dbEl = document.getElementById(dbId);
+    const hzEl = document.getElementById(hzId);
 
-    let smoothedDisplayVolume = 0;
+    let smoothedDisplayVolume = 0;
 
-    function draw() {
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        requestAnimationFrame(draw);
-        const dpr = window.devicePixelRatio || 1;
+    function draw() {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        requestAnimationFrame(draw);
+        const dpr = window.devicePixelRatio || 1;
 
-        if (canvas.width !== canvas.clientWidth * dpr) {
-            canvas.width = canvas.clientWidth * dpr; canvas.height = canvas.clientHeight * dpr;
-        }
-        if (sCanvas && (sCanvas.width !== sCanvas.clientWidth * dpr)) {
-            sCanvas.width = sCanvas.clientWidth * dpr; sCanvas.height = sCanvas.clientHeight * dpr;
-        }
+        if (canvas.width !== canvas.clientWidth * dpr) {
+            canvas.width = canvas.clientWidth * dpr; canvas.height = canvas.clientHeight * dpr;
+        }
+        if (sCanvas && (sCanvas.width !== sCanvas.clientWidth * dpr)) {
+            sCanvas.width = sCanvas.clientWidth * dpr; sCanvas.height = sCanvas.clientHeight * dpr;
+        }
 
-        analyser.getByteFrequencyData(dataArray);
-        let sumSquares = 0, maxVal = 0, maxIndex = 0;
-        for (let i = 0; i < dataArray.length; i++) {
-            sumSquares += dataArray[i] * dataArray[i];
-            if (dataArray[i] > maxVal) { maxVal = dataArray[i]; maxIndex = i; }
-        }
+        analyser.getByteFrequencyData(dataArray);
+        let sumSquares = 0, maxVal = 0, maxIndex = 0;
+        for (let i = 0; i < dataArray.length; i++) {
+            sumSquares += dataArray[i] * dataArray[i];
+            if (dataArray[i] > maxVal) { maxVal = dataArray[i]; maxIndex = i; }
+        }
 
-        let rms = Math.sqrt(sumSquares / dataArray.length);
-        let targetVolume = (rms / 255) * 100;
-        smoothedDisplayVolume += (targetVolume - smoothedDisplayVolume) * 0.15;
+        let rms = Math.sqrt(sumSquares / dataArray.length);
+        let targetVolume = (rms / 255) * 100;
+        smoothedDisplayVolume += (targetVolume - smoothedDisplayVolume) * 0.15;
 
-        if (dbEl) dbEl.innerText = `${smoothedDisplayVolume.toFixed(2)} dB`;
-        if (hzEl) hzEl.innerText = smoothedDisplayVolume > 0.5 ? `${Math.round(maxIndex * (audioCtx.sampleRate / analyser.fftSize))} HZ` : "0 HZ";
+        if (dbEl) dbEl.innerText = `${smoothedDisplayVolume.toFixed(2)} dB`;
+        if (hzEl) hzEl.innerText = smoothedDisplayVolume > 0.5 ? `${Math.round(maxIndex * (audioCtx.sampleRate / analyser.fftSize))} HZ` : "0 HZ";
 
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = theme.accentOne;
-        const barWidth = canvas.width / 60;
-        for (let i = 0; i < 60; i++) {
-            let barHeight = (dataArray[i] / 255) * canvas.height;
-            ctx.fillRect(i * barWidth, canvas.height - barHeight, barWidth - (1.5 * dpr), barHeight);
-        }
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = theme.accentOne;
+        const barWidth = canvas.width / 60;
+        for (let i = 0; i < 60; i++) {
+            let barHeight = (dataArray[i] / 255) * canvas.height;
+            ctx.fillRect(i * barWidth, canvas.height - barHeight, barWidth - (1.5 * dpr), barHeight);
+        }
 
-        if (sCtx) {
-            sCtx.clearRect(0, 0, sCanvas.width, sCanvas.height);
-            const centerX = sCanvas.width / 2;
-            const centerY = sCanvas.height / 2;
-            const bassPulse = (dataArray[0] / 255) * (60 * dpr); 
-            const avgPulse = (rms / 255) * (40 * dpr); 
-            const outerRadius = (70 * dpr) + bassPulse;
-            sCtx.beginPath();
-            sCtx.arc(centerX, centerY, outerRadius, 0, Math.PI * 2);
-            sCtx.lineWidth = 2.5 * dpr;
-            sCtx.strokeStyle = theme.accentOne;
-            sCtx.shadowBlur = 15 * dpr;
-            sCtx.shadowColor = theme.accentOne;
-            sCtx.stroke();
-            sCtx.globalAlpha = 0.02; sCtx.fillStyle = theme.accentOne; sCtx.fill();
-            const innerRadius = (35 * dpr) + avgPulse;
-            sCtx.beginPath();
-            sCtx.arc(centerX, centerY, innerRadius, 0, Math.PI * 2);
-            sCtx.lineWidth = 1 * dpr;
-            sCtx.shadowBlur = 8 * dpr;
-            sCtx.globalAlpha = 1; sCtx.stroke();
-            sCtx.globalAlpha = 0.05; sCtx.fill();
-            sCtx.globalAlpha = 1; sCtx.shadowBlur = 0;
-        }
-    }
-    draw();
+        if (sCtx) {
+            const threeInstance = (canvasId === 'in-visualizer') ? leftThree : rightThree;
+            const threeCanvasEl = threeInstance ? threeInstance.canvas : null;
+
+            if (vizStyle === 'mesh' || vizStyle === 'dots') {
+                sCanvas.style.display = 'none';
+                if (threeCanvasEl) threeCanvasEl.style.display = 'block';
+                updateThreeAudio(threeInstance, dataArray, vizStyle);
+            } else {
+                sCanvas.style.display = 'block';
+                if (threeCanvasEl) threeCanvasEl.style.display = 'none';
+                sCtx.clearRect(0, 0, sCanvas.width, sCanvas.height);
+
+                if (vizStyle === 'bars') {
+                    drawRadialBars(sCtx, sCanvas, dpr, dataArray);
+                } else {
+                    drawClassicPulse(sCtx, sCanvas, dpr, dataArray, rms);
+                }
+            }
+        }
+    }
+    draw();
 }
 initAudio();
 
