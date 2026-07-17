@@ -1,3 +1,65 @@
+// --- SHELL MEDIA LOADER (EXTERNAL FOLDER SYSTEM) ---
+const fs = require('fs');
+const path = require('path');
+
+const SHELL_MEDIA_PATH = 'C:\\Users\\rober\\My Drive\\PC\\Random\\HALFWIT Studios Desktop Shell\\shell_media';
+
+// Converts an absolute Windows path into a file:// URL the app can load
+function shellMediaUrl(...segments) {
+    const fullPath = path.join(SHELL_MEDIA_PATH, ...segments);
+    return encodeURI('file:///' + fullPath.replace(/\\/g, '/'));
+}
+
+// --- LOAD MEDIA PLAYER VIDEO (alt1 for now; alt2/alt3 come with the ALT buttons) ---
+function loadMediaPlayerVideo() {
+    const videoEl = document.getElementById('gameplay-bg');
+    if (!videoEl) return;
+
+    const videoPath = path.join(SHELL_MEDIA_PATH, 'media_player', 'media_player_video_alt1.mp4');
+
+    if (fs.existsSync(videoPath)) {
+        videoEl.src = shellMediaUrl('media_player', 'media_player_video_alt1.mp4');
+    } else {
+        console.error('SHELL MEDIA: media_player_video_alt1.mp4 not found at', videoPath);
+    }
+}
+
+// --- LOAD BANNERS (banner_1 through banner_8, any of .webp/.png/.jpg) ---
+function loadBanners() {
+    const bannerContainer = document.getElementById('banners');
+    if (!bannerContainer) return;
+
+    const extensions = ['webp', 'png', 'jpg'];
+    const maxBanners = 8;
+    let loadedCount = 0;
+
+    for (let i = 1; i <= maxBanners; i++) {
+        for (const ext of extensions) {
+            const fileName = `banner_${i}.${ext}`;
+            const filePath = path.join(SHELL_MEDIA_PATH, 'banners', fileName);
+
+            if (fs.existsSync(filePath)) {
+                const img = document.createElement('img');
+                img.className = 'banner-slide';
+                img.alt = `Event Banner ${i}`;
+                img.src = shellMediaUrl('banners', fileName);
+                bannerContainer.appendChild(img);
+                loadedCount++;
+                break; // found this number, skip other extensions
+            }
+        }
+    }
+
+    if (loadedCount === 0) {
+        console.error('SHELL MEDIA: no banner images found in', path.join(SHELL_MEDIA_PATH, 'banners'));
+    } else {
+        console.log(`SHELL MEDIA: loaded ${loadedCount} banner(s)`);
+    }
+}
+
+loadMediaPlayerVideo();
+loadBanners();
+
 // --- THE ATOMIC "MANUAL CRANK" & KICKSTART ---
 const gameplayVideo = document.getElementById('gameplay-bg');
 

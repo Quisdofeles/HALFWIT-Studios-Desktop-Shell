@@ -26,6 +26,7 @@
     "files": [
       "**/*",
       "!dist/*",
+      "!shell_media/**/*",
       "!node_modules/*/{test,tests,examples,docs}/**/*"
     ],
     "extraResources": [
