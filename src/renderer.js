@@ -10,21 +10,142 @@ function shellMediaUrl(...segments) {
     return encodeURI('file:///' + fullPath.replace(/\\/g, '/'));
 }
 
-// --- LOAD MEDIA PLAYER VIDEO (alt1 for now; alt2/alt3 come with the ALT buttons) ---
+// --- LOAD MEDIA PLAYER VIDEO ---
 function loadMediaPlayerVideo() {
     const videoEl = document.getElementById('gameplay-bg');
     if (!videoEl) return;
 
-    const videoPath = path.join(SHELL_MEDIA_PATH, 'media_player', 'media_player_video_alt1.mp4');
+    const alt = localStorage.getItem('media_video_alt') || 'alt1';
+    const fileName = `media_player_video_${alt}.mp4`;
+    const videoPath = path.join(SHELL_MEDIA_PATH, 'media_player', fileName);
 
     if (fs.existsSync(videoPath)) {
-        videoEl.src = shellMediaUrl('media_player', 'media_player_video_alt1.mp4');
+        videoEl.src = shellMediaUrl('media_player', fileName);
     } else {
-        console.error('SHELL MEDIA: media_player_video_alt1.mp4 not found at', videoPath);
+        console.error(`SHELL MEDIA: ${fileName} not found, falling back to alt1`);
+        videoEl.src = shellMediaUrl('media_player', 'media_player_video_alt1.mp4');
     }
 }
 
-// --- LOAD BANNERS (banner_1 through banner_8, any of .webp/.png/.jpg) ---
+// --- MEDIA PLAYER ---
+// VIDEO SWITCHING
+function applyVideoAlt(alt, broadcast = true) {
+    const videoEl = document.getElementById('gameplay-bg');
+    if (!videoEl) return;
+
+    // Alt4 is "none" — always go black, no file involved
+    if (alt === 'alt4') {
+        videoEl.pause();
+        videoEl.removeAttribute('src');
+        videoEl.load();
+
+        document.querySelectorAll('#video-alt-row .media-alt-btn').forEach(b => {
+            b.classList.toggle('active', b.dataset.video === alt);
+        });
+
+        if (broadcast) localStorage.setItem('media_video_alt', alt);
+        return;
+    }
+
+    const fileName = `media_player_video_${alt}.mp4`;
+    const videoPath = path.join(SHELL_MEDIA_PATH, 'media_player', fileName);
+
+    if (!fs.existsSync(videoPath)) {
+        const btn = document.querySelector(`#video-alt-row .media-alt-btn[data-video="${alt}"]`);
+        if (btn) {
+            btn.style.borderColor = 'red';
+            setTimeout(() => btn.style.borderColor = '', 1000);
+        }
+        return;
+    }
+
+    videoEl.src = shellMediaUrl('media_player', fileName);
+    videoEl.play().catch(() => {});
+
+    document.querySelectorAll('#video-alt-row .media-alt-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.video === alt);
+    });
+
+    if (broadcast) localStorage.setItem('media_video_alt', alt);
+}
+
+document.querySelectorAll('#video-alt-row .media-alt-btn').forEach(btn => {
+    btn.addEventListener('click', () => applyVideoAlt(btn.dataset.video));
+});
+
+// LOGO SWITCHING
+let dvdAnim = { raf: null, x: 50, y: 50, vx: 1.6, vy: 1.3 };
+
+function stopDvdBounce() {
+    if (dvdAnim.raf) cancelAnimationFrame(dvdAnim.raf);
+    dvdAnim.raf = null;
+}
+
+function startDvdBounce() {
+    const dvdEl = document.getElementById('logo-alt2');
+    const player = document.getElementById('media-player');
+    if (!dvdEl || !player) return;
+
+    function step() {
+        const pw = player.clientWidth, ph = player.clientHeight;
+        const ow = dvdEl.offsetWidth, oh = dvdEl.offsetHeight;
+
+        dvdAnim.x += dvdAnim.vx;
+        dvdAnim.y += dvdAnim.vy;
+
+        if (dvdAnim.x <= 0) { dvdAnim.x = 0; dvdAnim.vx = Math.abs(dvdAnim.vx); }
+        if (dvdAnim.x + ow >= pw) { dvdAnim.x = pw - ow; dvdAnim.vx = -Math.abs(dvdAnim.vx); }
+        if (dvdAnim.y <= 0) { dvdAnim.y = 0; dvdAnim.vy = Math.abs(dvdAnim.vy); }
+        if (dvdAnim.y + oh >= ph) { dvdAnim.y = ph - oh; dvdAnim.vy = -Math.abs(dvdAnim.vy); }
+
+        dvdEl.style.left = dvdAnim.x + 'px';
+        dvdEl.style.top = dvdAnim.y + 'px';
+
+        dvdAnim.raf = requestAnimationFrame(step);
+    }
+    dvdAnim.raf = requestAnimationFrame(step);
+}
+
+function applyLogoAlt(mode, broadcast = true) {
+    const alt1 = document.getElementById('logo-alt1');
+    const alt2 = document.getElementById('logo-alt2');
+    const alt3 = document.getElementById('logo-alt3');
+    const spinVid = document.getElementById('logo-spin-video');
+    if (!alt1 || !alt2 || !alt3) return;
+
+    stopDvdBounce();
+
+    alt1.style.display = 'none';
+    alt2.style.display = 'none';
+    alt3.style.display = 'none';
+    if (spinVid) spinVid.pause();
+
+    if (mode === 'alt1') {
+        alt1.style.display = 'block';
+    } else if (mode === 'alt2') {
+        alt2.style.display = 'block';
+        startDvdBounce();
+    } else if (mode === 'alt3') {
+        alt3.style.display = 'block';
+        if (spinVid) spinVid.play().catch(() => {});
+    }
+    // alt4 = "none" — everything already hidden above, nothing to show
+
+    document.querySelectorAll('#logo-alt-row .media-alt-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.logo === mode);
+    });
+
+    if (broadcast) localStorage.setItem('media_logo_alt', mode);
+}
+
+document.querySelectorAll('#logo-alt-row .media-alt-btn').forEach(btn => {
+    btn.addEventListener('click', () => applyLogoAlt(btn.dataset.logo));
+});
+
+applyVideoAlt(localStorage.getItem('media_video_alt') || 'alt1', false);
+applyLogoAlt(localStorage.getItem('media_logo_alt') || 'alt1', false);
+
+// --- LOAD BANNERS ---
 function loadBanners() {
     const bannerContainer = document.getElementById('banners');
     if (!bannerContainer) return;
@@ -126,7 +247,7 @@ window.updateTheme = (name) => {
     localStorage.setItem('active-theme', name);
 };
 
-// Listen for storage changes from OTHER windows (This is native and won't crash Electron)
+// Listen for storage changes from OTHER windows
 window.addEventListener('storage', (event) => {
     if (event.key === 'active-theme') {
         theme.name = event.newValue;
@@ -1826,6 +1947,12 @@ window.addEventListener('storage', (e) => {
     }
     if (e.key === 'numgen_min' && numgenMin) numgenMin.value = e.newValue;
     if (e.key === 'numgen_max' && numgenMax) numgenMax.value = e.newValue;
+    if (e.key === 'media_video_alt') {
+        applyVideoAlt(e.newValue, false);
+    }
+    if (e.key === 'media_logo_alt') {
+        applyLogoAlt(e.newValue, false);
+    }
 });
 
 // LAUNCHERS

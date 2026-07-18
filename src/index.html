@@ -298,13 +298,34 @@
 
     <!--Media Player-->
     <div id="media-player">
+        <!--Buttons-->
+        <div class="viz-style-row" id="logo-alt-row">
+            <button class="media-alt-btn" data-logo="alt1">ALT 1</button>
+            <button class="media-alt-btn" data-logo="alt2">ALT 2</button>
+            <button class="media-alt-btn" data-logo="alt3">ALT 3</button>
+            <button class="media-alt-btn" data-logo="alt4">NONE</button>
+        </div>
+        <div class="viz-style-row" id="video-alt-row">
+            <button class="media-alt-btn" data-video="alt1">ALT 1</button>
+            <button class="media-alt-btn" data-video="alt2">ALT 2</button>
+            <button class="media-alt-btn" data-video="alt3">ALT 3</button>
+            <button class="media-alt-btn" data-video="alt4">NONE</button>
+        </div>
+        <!--Alt Logos-->
+        <div id="logo-alt1" class="logo-alt-container">
+            <img src="../assets/images/HalfWit Studios Wordmark MP.webp" alt="HalfWit Studios Wordmark">
+        </div>
+
+        <div id="logo-alt2" class="logo-alt-container" style="display:none;">
+            <img src="../assets/images/HalfWit Studios Wordmark MP.webp" alt="HalfWit Studios Wordmark">
+        </div>
+
+        <div id="logo-alt3" class="logo-alt-container" style="display:none;">
+            <video id="logo-spin-video" src="../assets/video/logo_spin.webm" autoplay loop muted playsinline></video>
+        </div>
+        <!--Alt Media-->
         <div id="halfwit-display-container">
             <video id="gameplay-bg" autoplay loop muted playsinline></video>
-        </div>
-        <div id="logo-overlay">
-            <img 
-            src="../assets/images/HalfWit Studios Wordmark MP.webp" 
-            alt="HalfWit Studios Wordmark">
         </div>
     </div>
 
