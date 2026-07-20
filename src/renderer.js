@@ -28,13 +28,28 @@ function loadMediaPlayerVideo() {
 }
 
 // --- MEDIA PLAYER ---
-// VIDEO SWITCHING
+
+// LOGO LOADER (folder-driven, checked at launch and on switch)
+function logoAltExists(alt) {
+    const fileName = `media_player_logo_${alt}.webp`;
+    const filePath = path.join(SHELL_MEDIA_PATH, 'media_player', fileName);
+    return fs.existsSync(filePath) ? fileName : null;
+}
+
+function loadLogoAltImage(alt, imgElId) {
+    const fileName = logoAltExists(alt);
+    const imgEl = document.getElementById(imgElId);
+    if (imgEl && fileName) {
+        imgEl.src = shellMediaUrl('media_player', fileName);
+    }
+}
+
+// VIDEO SWITCHING (generic — works for any number of alt slots)
 function applyVideoAlt(alt, broadcast = true) {
     const videoEl = document.getElementById('gameplay-bg');
     if (!videoEl) return;
 
-    // Alt4 is "none" — always go black, no file involved
-    if (alt === 'alt4') {
+    if (alt === 'altnone') {
         videoEl.pause();
         videoEl.removeAttribute('src');
         videoEl.load();
@@ -74,62 +89,28 @@ document.querySelectorAll('#video-alt-row .media-alt-btn').forEach(btn => {
 });
 
 // LOGO SWITCHING
-let dvdAnim = { raf: null, x: 50, y: 50, vx: 1.6, vy: 1.3 };
-
-function stopDvdBounce() {
-    if (dvdAnim.raf) cancelAnimationFrame(dvdAnim.raf);
-    dvdAnim.raf = null;
-}
-
-function startDvdBounce() {
-    const dvdEl = document.getElementById('logo-alt2');
-    const player = document.getElementById('media-player');
-    if (!dvdEl || !player) return;
-
-    function step() {
-        const pw = player.clientWidth, ph = player.clientHeight;
-        const ow = dvdEl.offsetWidth, oh = dvdEl.offsetHeight;
-
-        dvdAnim.x += dvdAnim.vx;
-        dvdAnim.y += dvdAnim.vy;
-
-        if (dvdAnim.x <= 0) { dvdAnim.x = 0; dvdAnim.vx = Math.abs(dvdAnim.vx); }
-        if (dvdAnim.x + ow >= pw) { dvdAnim.x = pw - ow; dvdAnim.vx = -Math.abs(dvdAnim.vx); }
-        if (dvdAnim.y <= 0) { dvdAnim.y = 0; dvdAnim.vy = Math.abs(dvdAnim.vy); }
-        if (dvdAnim.y + oh >= ph) { dvdAnim.y = ph - oh; dvdAnim.vy = -Math.abs(dvdAnim.vy); }
-
-        dvdEl.style.left = dvdAnim.x + 'px';
-        dvdEl.style.top = dvdAnim.y + 'px';
-
-        dvdAnim.raf = requestAnimationFrame(step);
-    }
-    dvdAnim.raf = requestAnimationFrame(step);
-}
-
 function applyLogoAlt(mode, broadcast = true) {
     const alt1 = document.getElementById('logo-alt1');
     const alt2 = document.getElementById('logo-alt2');
-    const alt3 = document.getElementById('logo-alt3');
-    const spinVid = document.getElementById('logo-spin-video');
-    if (!alt1 || !alt2 || !alt3) return;
-
-    stopDvdBounce();
+    if (!alt1 || !alt2) return;
 
     alt1.style.display = 'none';
     alt2.style.display = 'none';
-    alt3.style.display = 'none';
-    if (spinVid) spinVid.pause();
 
-    if (mode === 'alt1') {
-        alt1.style.display = 'block';
-    } else if (mode === 'alt2') {
-        alt2.style.display = 'block';
-        startDvdBounce();
-    } else if (mode === 'alt3') {
-        alt3.style.display = 'block';
-        if (spinVid) spinVid.play().catch(() => {});
+    if (mode === 'alt1' || mode === 'alt2') {
+        const fileName = logoAltExists(mode);
+        if (!fileName) {
+            const btn = document.querySelector(`#logo-alt-row .media-alt-btn[data-logo="${mode}"]`);
+            if (btn) {
+                btn.style.borderColor = 'red';
+                setTimeout(() => btn.style.borderColor = '', 1000);
+            }
+            return;
+        }
+        const container = document.getElementById(`logo-${mode}`);
+        container.style.display = 'block';
     }
-    // alt4 = "none" — everything already hidden above, nothing to show
+    // altnone — both already hidden above, nothing to show (logo removed entirely)
 
     document.querySelectorAll('#logo-alt-row .media-alt-btn').forEach(b => {
         b.classList.toggle('active', b.dataset.logo === mode);
@@ -141,6 +122,10 @@ function applyLogoAlt(mode, broadcast = true) {
 document.querySelectorAll('#logo-alt-row .media-alt-btn').forEach(btn => {
     btn.addEventListener('click', () => applyLogoAlt(btn.dataset.logo));
 });
+
+// Load both logo images at boot (so they're ready the instant either mode is selected)
+loadLogoAltImage('alt1', 'logo-alt1-img');
+loadLogoAltImage('alt2', 'logo-alt2-img');
 
 applyVideoAlt(localStorage.getItem('media_video_alt') || 'alt1', false);
 applyLogoAlt(localStorage.getItem('media_logo_alt') || 'alt1', false);
@@ -178,7 +163,6 @@ function loadBanners() {
     }
 }
 
-loadMediaPlayerVideo();
 loadBanners();
 
 // --- THE ATOMIC "MANUAL CRANK" & KICKSTART ---
