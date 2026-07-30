@@ -28,7 +28,6 @@ function loadMediaPlayerVideo() {
 }
 
 // --- MEDIA PLAYER ---
-
 // LOGO LOADER (folder-driven, checked at launch and on switch)
 function logoAltExists(alt) {
     const fileName = `media_player_logo_${alt}.webp`;
@@ -92,12 +91,16 @@ document.querySelectorAll('#video-alt-row .media-alt-btn').forEach(btn => {
 function applyLogoAlt(mode, broadcast = true) {
     const alt1 = document.getElementById('logo-alt1');
     const alt2 = document.getElementById('logo-alt2');
-    if (!alt1 || !alt2) return;
+    const alt3 = document.getElementById('logo-alt3');
+    const alt4 = document.getElementById('logo-alt4');
+    if (!alt1 || !alt2 || !alt3 || !alt4) return;
 
     alt1.style.display = 'none';
     alt2.style.display = 'none';
+    alt3.style.display = 'none';
+    alt4.style.display = 'none';
 
-    if (mode === 'alt1' || mode === 'alt2') {
+    if (mode === 'alt1' || mode === 'alt2' || mode === 'alt3' || mode === 'alt4') {
         const fileName = logoAltExists(mode);
         if (!fileName) {
             const btn = document.querySelector(`#logo-alt-row .media-alt-btn[data-logo="${mode}"]`);
@@ -110,7 +113,7 @@ function applyLogoAlt(mode, broadcast = true) {
         const container = document.getElementById(`logo-${mode}`);
         container.style.display = 'block';
     }
-    // altnone — both already hidden above, nothing to show (logo removed entirely)
+    // altnone — all four already hidden above, nothing to show
 
     document.querySelectorAll('#logo-alt-row .media-alt-btn').forEach(b => {
         b.classList.toggle('active', b.dataset.logo === mode);
@@ -123,9 +126,10 @@ document.querySelectorAll('#logo-alt-row .media-alt-btn').forEach(btn => {
     btn.addEventListener('click', () => applyLogoAlt(btn.dataset.logo));
 });
 
-// Load both logo images at boot (so they're ready the instant either mode is selected)
 loadLogoAltImage('alt1', 'logo-alt1-img');
 loadLogoAltImage('alt2', 'logo-alt2-img');
+loadLogoAltImage('alt3', 'logo-alt3-img');
+loadLogoAltImage('alt4', 'logo-alt4-img');
 
 applyVideoAlt(localStorage.getItem('media_video_alt') || 'alt1', false);
 applyLogoAlt(localStorage.getItem('media_logo_alt') || 'alt1', false);

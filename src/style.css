@@ -1379,7 +1379,7 @@ h5, h6
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    width: 60%;
+    width: 50%;
     pointer-events: none;
     z-index: 3;
     filter: drop-shadow(0 0 1rem var(--background));
@@ -1398,12 +1398,47 @@ h5, h6
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    width: 70%;
+    width: 65%;
     pointer-events: none;
     z-index: 3;
     filter: drop-shadow(0 0 1rem var(--background));
 }
 #logo-alt2 img 
+{
+    width: 100%;
+    height: auto;
+    display: block;
+    filter: grayscale(100%) var(--theme-filter) contrast(102%) brightness(2.5);
+}
+#logo-alt3 
+{
+    position: absolute;
+    top: 1rem;
+    left: 1rem;
+    width: 50%;
+    pointer-events: none;
+    z-index: 3;
+    filter: drop-shadow(0 0 1rem var(--background));
+}
+#logo-alt3 img 
+{
+    width: 100%;
+    height: auto;
+    display: block;
+    filter: grayscale(100%) var(--theme-filter) contrast(102%) brightness(2.5);
+}
+/*Logo Alt4*/
+#logo-alt4 
+{
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    width: 65%;
+    pointer-events: none;
+    z-index: 3;
+    filter: drop-shadow(0 0 1rem var(--background));
+}
+#logo-alt4 img 
 {
     width: 100%;
     height: auto;
